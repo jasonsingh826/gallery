@@ -22,7 +22,7 @@
  }
  theme(pref('portfolio-ink')==='dark');
  $('theme').onclick=()=>{theme(page.dataset.theme!=='dark');pref('portfolio-ink',page.dataset.theme)};
- let current=null,session=0,opened=null,currentButton=null,photoIndex=0,opener=null,serial=0,stream=null,movieURL=null;
+ let current=null,session=0,opened=null,currentButton=null,photoIndex=0,opener=null,serial=0,stream=null,movieURL=null,mediaStreamURL=null;
  let gridSerial=0,request=0,swipeStart;
  const say=(msg,bad=false)=>{const m=$('message');m.textContent=msg;m.classList.toggle('error',bad)};
  function reveal(yes){
@@ -179,9 +179,11 @@
    ++serial;++request;
    stream?.abort();stream=null;
    const video=$('content').querySelector('video');
-   if(video){video.pause();video.removeAttribute('src');video.load()}
+   if(video){video.onerror=video.onpause=video.onplaying=video.onwaiting=video.oncanplay=video.onended=video.onloadedmetadata=null;video.pause();video.removeAttribute('src');video.load()}
    if(movieURL)current?.revoke(movieURL);
-   movieURL=null;swipeStart=null;
+   if(mediaStreamURL)URL.revokeObjectURL(mediaStreamURL);
+   mediaStreamURL=null;movieURL=null;swipeStart=null;
+   $('retry').textContent='Try again';
    $('content').replaceChildren();$('status').textContent='';$('title').textContent='';$('pos').textContent='';
    $('retry').onclick=null;visible('retry',false);
  }
@@ -234,28 +236,136 @@
  function playFilm(item,b){
    opened=null;
    startViewer(item,b,false);
-   const run=async()=>{
-     stopViewer();$('title').textContent=item.title;$('pos').textContent=item.length;
-     const id=++request;
-     const cancel=stream=new AbortController();
-     const poster=b.querySelector('img').src;
-     const img=make('img',$('content'));img.alt='';img.src=poster;
-     $('status').textContent='Loading film…';
-     try{
-       const url=await current.movie(item.asset,cancel.signal,ratio=>{
-         if(id===request)$('status').textContent='Loading film · '+Math.round(ratio*100)+'%';
+   const vault=current,poster=b.querySelector('img').src;
+   function run(whole=false,offset=0){
+     stopViewer();
+     const id=++request,controller=stream=new AbortController(),signal=controller.signal;
+     const alive=()=>id===request&&dialog.open&&current===vault&&!signal.aborted;
+     $('title').textContent=item.title;$('pos').textContent=item.length;
+     const status=$('status'),button=$('retry');
+     const video=make('video',$('content'));
+     video.controls=true;video.playsInline=true;video.preload='auto';video.poster=poster;
+     video.setAttribute('aria-label',item.title+' · '+item.date);
+     let started=false,blocked=false,failed=false,watchdog;
+     const resetTimer=()=>{clearTimeout(watchdog);watchdog=null};
+     const act=(label,action)=>{
+       button.textContent=label;button.onclick=action;visible('retry',false);
+       if(label)visible('retry',true);
+     };
+     function failure(){
+       if(!alive()||failed)return;
+       const at=video.currentTime||offset||0;
+       failed=true;resetTimer();
+       if(!whole){run(true,at);return}
+       controller.abort();
+       status.textContent='Couldn’t load the film. Check your connection.';
+       act('Try again',()=>run(false,at));
+     }
+     const arm=()=>{
+       resetTimer();
+       if(!failed&&!blocked)watchdog=setTimeout(failure,whole?55000:29000);
+     };
+     signal.addEventListener('abort',resetTimer,{once:true});
+     const play=()=>{
+       if(!alive())return;
+       blocked=false;act('',null);arm();
+       if(video.readyState<3)status.textContent='Loading film…';
+       else status.textContent='';
+       video.play().catch(e=>{
+         if(!alive()||failed||!video.paused)return;
+         if(e.name==='NotSupportedError'||video.error){failure();return}
+         blocked=true;resetTimer();status.textContent='';
+         act('Play film',play);
        });
-       if(id!==request||!dialog.open){current?.revoke(url);return}
-       movieURL=url;
-       $('status').textContent='';
-       const video=document.createElement('video');
-       video.controls=true;video.playsInline=true;video.preload='auto';video.poster=poster;
-       video.setAttribute('aria-label',item.title+' · '+item.date);
-       video.onerror=()=>{if(id===request)error('Unable to play this film.',run)};
-       video.src=url;$('content').replaceChildren(video);
-       video.play().catch(()=>{/* Native play controls remain available on mobile. */});
-     }catch(e){if(id===request&&!cancel.signal.aborted)error('This film couldn’t load.',run)}
-   };
+     };
+     video.onerror=failure;
+     video.onplaying=()=>{
+       if(!alive())return;
+       started=true;blocked=false;resetTimer();act('',null);status.textContent='';
+     };
+     video.onwaiting=()=>{
+       if(alive()&&started&&!video.paused&&!blocked){status.textContent='Buffering…';arm()}
+     };
+     video.onpause=()=>{if(alive()&&started&&!failed){resetTimer();status.textContent=''}};
+     video.onended=()=>{if(alive()){resetTimer();status.textContent=''}};
+     video.oncanplay=()=>{
+       if(alive()&&!started&&video.paused&&!failed){
+          blocked=true;resetTimer();status.textContent='';act('Play film',play);
+       }
+     };
+     if(offset)video.onloadedmetadata=()=>{if(alive()&&video.duration>offset)video.currentTime=offset};
+     status.textContent=whole?'Opening full video…':'Loading film…';
+     arm();
+     const progress=r=>{
+       if(!alive()||started||blocked)return;
+       arm();status.textContent='Loading film · '+Math.round(r*100)+'%';
+     };
+     async function original(){
+       const url=await vault.movie(item.asset,signal,progress);
+       if(!alive()){vault.revoke(url);return}
+       movieURL=url;video.src=url;play();
+     }
+     async function segmented(){
+       const Source=window.MediaSource;
+       let source,ready;
+       if(Source&&typeof Source.isTypeSupported==='function'){
+         source=new Source();
+         ready=new Promise(resolve=>{
+           source.addEventListener('sourceopen',()=>resolve(true),{once:true});
+           signal.addEventListener('abort',()=>resolve(false),{once:true});
+         });
+         mediaStreamURL=URL.createObjectURL(source);
+         video.src=mediaStreamURL;
+         // Request playback during the original click, before the first fetch.
+         play();
+       }
+       const piece=i=>vault.segment(item.asset,i,signal);
+       const first=await piece(0);
+       if(!alive())return;
+       const {count,duration,mime}=first;
+       let buffer;
+       if(source){
+         if(!Source.isTypeSupported(mime))throw Error('Unsupported stream');
+         if(!(await ready)||!alive())return;
+         buffer=source.addSourceBuffer(mime);source.duration=duration;
+       }
+       const assembled=[];
+       const append=bytes=>new Promise((resolve,reject)=>{
+         function finish(event){
+           buffer.removeEventListener('updateend',finish);
+           buffer.removeEventListener('error',finish);
+           buffer.removeEventListener('abort',finish);
+           signal.removeEventListener('abort',finish);
+           if(event.type==='updateend')resolve();
+           else reject(Error('Append interrupted'));
+         }
+         buffer.addEventListener('updateend',finish);
+         buffer.addEventListener('error',finish);
+         buffer.addEventListener('abort',finish);
+         signal.addEventListener('abort',finish,{once:true});
+         buffer.appendBuffer(bytes);
+       });
+       // Bounded look-ahead. Always append in chronological order.
+       const queue=[Promise.resolve(first)];
+       for(let i=0;i<count;i++){
+         while(queue.length<Math.min(count,i+3))queue.push(piece(queue.length).catch(e=>({error:e})));
+         const part=await queue[i];queue[i]=null;
+         if(!alive())return;
+         if(part.error)throw part.error;
+         if(buffer)await append(part.bytes);
+         else assembled.push(part.bytes);
+         if(!alive())return;
+         if(!buffer)progress((i+1)/count);
+       }
+       if(!alive())return;
+       if(source){if(source.readyState==='open')source.endOfStream()}
+       else{
+         mediaStreamURL=URL.createObjectURL(new Blob(assembled,{type:'video/mp4'}));
+         video.src=mediaStreamURL;play();
+       }
+     }
+     (whole?original():segmented()).catch(failure);
+   }
    run();
  }
 })();

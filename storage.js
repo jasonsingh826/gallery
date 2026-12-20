@@ -16,15 +16,16 @@
    if(!response.ok)throw new Error('Unavailable');
    const size=Number(response.headers.get('content-length'));
    if(!progress||!size||!response.body)return new Uint8Array(await response.arrayBuffer());
-   const buf=new Uint8Array(size), reader=response.body.getReader();
+   const chunks=[], reader=response.body.getReader();
    let position=0;
    for(;;) {
      const {done,value}=await reader.read();
      if(done)break;
-     buf.set(value,position);position+=value.length;
-     progress(position/size);
+     chunks.push(value);position+=value.length;
+     progress(Math.min(1,position/size));
    }
-   if(position!==size)throw new Error('Interrupted');
+   const buf=new Uint8Array(position);let offset=0;
+   for(const chunk of chunks){buf.set(chunk,offset);offset+=chunk.byteLength}
    return buf;
  }
  async function unlock(password) {
@@ -58,6 +59,42 @@
      }
      return groups.get(name)[index];
    }
+   async function segment(asset,index,signal){
+     if(!/^item-\d+\.bin$/.test(asset)||!Number.isInteger(index)||index<0)throw Error('Unknown film');
+     const name='seg-a1-'+asset.slice(0,-4)+'-'+index+'.bin';
+     const check=()=>{
+       if(signal.aborted||controller.signal.aborted)throw new DOMException('Closed','AbortError');
+     };
+     for(let attempt=0;attempt<3;attempt++){
+       check();
+       const part=new AbortController(),stop=()=>part.abort();
+       signal.addEventListener('abort',stop,{once:true});
+       controller.signal.addEventListener('abort',stop,{once:true});
+       const timeout=setTimeout(stop,attempt===0?12500:24500);
+       try{
+         const response=await fetch(name+'?v='+revision,{signal:part.signal,cache:attempt?'reload':'default',credentials:'omit',referrerPolicy:'no-referrer'});
+         if(!response.ok)throw Error(String(response.status));
+         const sealed=new Uint8Array(await response.arrayBuffer());
+         check();
+         const plain=new Uint8Array(await open(key,name,sealed));
+         check();
+         if(index)return {bytes:plain};
+         const end=plain.indexOf(10);
+         if(end<1||end>512)throw Error('Header');
+         const meta=JSON.parse(new TextDecoder().decode(plain.subarray(0,end)));
+         if(!Number.isInteger(meta.count)||meta.count<1||meta.count>5000||!(meta.duration>0))throw Error('Header');
+         return {bytes:plain.subarray(end+1),...meta};
+       }catch(e){
+         check();
+         if(attempt===2||e.message==='404')throw e;
+         await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+       }finally{
+         clearTimeout(timeout);
+         signal.removeEventListener('abort',stop);
+         controller.signal.removeEventListener('abort',stop);
+       }
+     }
+   }
    async function movie(name,signal,progress){
      const cipher=await load(name,signal,progress);
      if(signal.aborted)throw new DOMException('Closed','AbortError');
@@ -70,7 +107,7 @@
      owned.forEach(revoke);
      groups.clear();pending.clear();
    }
-   return {data,image,movie,revoke,clear};
+   return {data,image,movie,segment,revoke,clear};
  }
  globalThis.openFamilyAlbum=unlock;
 })();
