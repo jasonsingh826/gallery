@@ -14,7 +14,7 @@
  const visible=(id,on)=>$(id).hidden=!on;
  const pressed=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
  const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}};
- const page=document.documentElement,dialog=$('viewer'),gate=$('gate');
+ const page=document.documentElement,dialog=$('viewer');
  function theme(dark){
    page.dataset.theme=dark?'dark':'light';
    pressed('theme',dark);
@@ -22,91 +22,30 @@
  }
  theme(pref('portfolio-ink')==='dark');
  $('theme').onclick=()=>{theme(page.dataset.theme!=='dark');pref('portfolio-ink',page.dataset.theme)};
- let current=null,session=0,opened=null,currentButton=null,photoIndex=0,opener=null,serial=0,stream=null,movieURL=null,mediaStreamURL=null;
+ let current=null,opened=null,currentButton=null,photoIndex=0,opener=null,serial=0,stream=null,movieURL=null,mediaStreamURL=null;
  let gridSerial=0,request=0,swipeStart;
- const say=(msg,bad=false)=>{const m=$('message');m.textContent=msg;m.classList.toggle('error',bad)};
- function reveal(yes){
-   $('secret').type=yes?'text':'password';
-   $('reveal').setAttribute('aria-label',yes?'Hide password':'Show password');
-   $('reveal').querySelector('use').setAttribute('href',yes?'#hide':'#eye');
- }
- $('reveal').onclick=()=>reveal($('secret').type==='password');
- function promptGallery(){
-   if(!gate.open)gate.showModal();
-   $('secret').focus({preventScroll:true});
- }
- function dismiss(){
-   lock(false);
-   // Return to the originating tab, including its hash, or use About for direct visits.
-   const home=new URL('../',location.href);
-   if(document.referrer && new URL(document.referrer).origin===home.origin &&
-      new URL(document.referrer).pathname===home.pathname && history.length>1){
-     history.back();
-   }else location.replace(home.href);
- }
- $('dismiss').onclick=dismiss;
- gate.addEventListener('cancel',ev=>{ev.preventDefault();dismiss()});
- gate.addEventListener('click',ev=>{
-   if(ev.target!==gate)return;
-   const box=gate.getBoundingClientRect();
-   if(ev.clientX<box.left||ev.clientX>box.right||ev.clientY<box.top||ev.clientY>box.bottom)dismiss();
- });
- $('enter').disabled=false;
- $('entry').addEventListener('submit',async ev=>{
-   ev.preventDefault();
-   if($('enter').disabled||!$('secret').value.trim())return;
-   const epoch=++session;
-   $('enter').disabled=true;
-   $('enter').textContent='Unlocking…';
-   let vault;
-   say('');
+ $('gallery').onclick=e=>{e.preventDefault();if(current)toShelf();else init()};
+ let loading=false;
+ async function init(){
+   if(loading)return;
+   loading=true;
+   $('cards').replaceChildren();
+   make('p',$('cards'),'loading','Loading albums…');
    try{
-     vault=await openFamilyAlbum($('secret').value);
-     if(epoch!==session){vault.clear();return}
-     current=vault;
-     $('secret').value='';reveal(false);
-     await buildShelf(epoch);
-     if(epoch!==session)return;
-     gate.close();visible('lock',true);
-     document.body.classList.add('unlocked');
+     current=await loadFamilyAlbums();
+     buildShelf();
      toShelf(false);
-   }catch(err){
-     vault?.clear();
-     if(epoch!==session)return;
-     current=null;
-     $('cards').replaceChildren();$('summary').textContent='';
-     if(err.name==='OperationError'){
-       say('Incorrect password. Please try again.',true);
-       $('secret').focus();$('secret').select();
-     }else if(err.message==='Unsupported')say('Open this link in Safari or Chrome over HTTPS.',true);
-     else say('The gallery couldn’t load. Check your connection and try again.',true);
-   }finally{
-     if(epoch===session){$('enter').textContent='Unlock';$('enter').disabled=false}
-   }
- });
- function lock(prompt=true){
-   ++session;++gridSerial;++request;
-   stopViewer();
-   if(dialog.open)dialog.close();
-   current?.clear();current=null;opened=null;opener=null;currentButton=null;
-   ['cards','grid'].forEach(id=>$(id).replaceChildren());
-   ['summary','title','pos','shoot-info','shoot-title','status','secret'].forEach(id=>$(id).textContent='');
-   document.body.classList.remove('unlocked');
-   $('entry').reset();$('secret').value='';reveal(false);
-   $('enter').disabled=false;$('enter').textContent='Unlock';say('');
-   visible('shelf',false);visible('shoot',false);visible('lock',false);
-   if(prompt)promptGallery();
-   window.scrollTo(0,0);
+   }catch{
+     current?.clear();current=null;
+     $('cards').replaceChildren();
+     make('p',$('cards'),'loading','The gallery couldn’t load.');
+     const retry=make('button',$('cards'),'retry','Try again');retry.onclick=init;
+   }finally{loading=false}
  }
- $('lock').onclick=()=>lock();
- $('gallery').onclick=ev=>{
-   ev.preventDefault();
-   if(!current){promptGallery();return}
-   if(!document.getElementById('shelf').hidden||opened)toShelf();
- };
- window.addEventListener('pagehide',()=>lock(false));
- window.addEventListener('pageshow',e=>{if(e.persisted)lock()});
- promptGallery();
+ window.addEventListener('pagehide',()=>{
+   if(dialog.open)dialog.close();
+   stopViewer();
+ });
  const count=(n,singular,plural)=>n+' '+(n===1?singular:plural);
  function toShelf(focus=true){
    ++gridSerial;opened=null;
@@ -115,11 +54,9 @@
    else $('shelf-title').focus({preventScroll:true});
    window.scrollTo(0,0);
  }
- async function buildShelf(epoch){
+ function buildShelf(){
    const entries=current.data.entries, photos=entries.filter(i=>i.kind==='photos').length;
    $('summary').textContent=[photos&&count(photos,'photo album','photo albums'),(entries.length-photos)&&count(entries.length-photos,'film','films')].filter(Boolean).join(' · ');
-   const posters=await Promise.all(entries.map(item=>current.image(item.poster)));
-   if(epoch!==session)return;
    $('cards').replaceChildren();
    entries.forEach((item,i)=>{
      const album=item.kind==='photos';
@@ -127,7 +64,11 @@
      const b=control($('cards'),(album?'Open ':'Play ')+item.title+', '+meta,album?'entry photo-album':'entry');
      const cover=make('span',b,album?'photo':'photo film');
      const img=make('img',cover);
-     img.alt='';img.src=posters[i];img.draggable=false;
+     img.alt='';img.draggable=false;
+     const loadPoster=()=>current.cover(item).then(url=>{img.src=url}).catch(()=>{
+       if(img.isConnected&&!img.dataset.tried){img.dataset.tried='1';setTimeout(loadPoster,1800)}
+     });
+     loadPoster();
      const cap=make('span',b,'caption'),names=make('span',cap,'labels');
      make('span',names,'title',item.title);
      make('span',names,'sub',meta);
@@ -236,7 +177,7 @@
  function playFilm(item,b){
    opened=null;
    startViewer(item,b,false);
-   const vault=current,poster=b.querySelector('img').src;
+   const vault=current,poster=b.querySelector('img').getAttribute('src')||'';
    function run(whole=false,offset=0){
      stopViewer();
      const id=++request,controller=stream=new AbortController(),signal=controller.signal;
@@ -244,7 +185,7 @@
      $('title').textContent=item.title;$('pos').textContent=item.length;
      const status=$('status'),button=$('retry');
      const video=make('video',$('content'));
-     video.controls=true;video.playsInline=true;video.preload='auto';video.poster=poster;
+     video.controls=true;video.playsInline=true;video.preload='auto';if(poster)video.poster=poster;
      video.setAttribute('aria-label',item.title+' · '+item.date);
      let started=false,blocked=false,failed=false,watchdog;
      const resetTimer=()=>{clearTimeout(watchdog);watchdog=null};
@@ -368,4 +309,5 @@
    }
    run();
  }
+ init();
 })();
