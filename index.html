@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noimageindex,nosnippet,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; media-src blob:; font-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="theme-color" content="#fdfdfb">
+<title>Family Album — Gallery</title>
+<meta property="og:title" content="Family Album">
+<meta property="og:description" content="A private collection of photographs and films.">
+<link rel="icon" href="aperture.svg">
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="family.css">
+<script src="storage.js" defer></script>
+<script src="family.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="padlock" viewBox="0 0 24 24"><rect x="4.75" y="10.25" width="14.5" height="11.5" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2.25"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+ <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q6.5 5 12 5t10 7q-4.5 7-10 7T2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="hide" viewBox="0 0 24 24"><path d="M3 3l18 18m-1-5.8 2-3.2Q16 3 9.8 5.5m-4 2Q4 9 2 12q6 9 14 6M10 10q-2.5 4 4 4"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M6.5 4.3v15.4L20 12Z" stroke="none" fill="currentColor"/></symbol>
+ <symbol id="stack" viewBox="0 0 24 24"><rect x="6" y="3" width="15" height="15" rx="2"/><path d="M2.5 7.5V19a2.5 2.5 0 0 0 2.5 2.5h11.5"/></symbol>
+</svg>
+<header class="top">
+ <a class="sign" href="../" aria-label="Jason Singh, all projects"><img alt="" src="aperture.svg" width="34" height="34">Jason Singh</a>
+ <nav aria-label="Main"><a href="../">Projects</a><a id="gallery" href="./" aria-current="page">Gallery</a></nav>
+ <div class="tools">
+   <button class="lock" id="lock" aria-label="Lock" title="Lock gallery" hidden type="button"><svg class="ico" aria-hidden="true"><use href="#padlock"/></svg><span>Lock</span></button>
+   <button id="theme" type="button" aria-label="Dark mode" aria-pressed="false" title="Switch appearance">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.35" stroke-width="1.65" fill="none" stroke="currentColor"/><path d="M12 2.6a9.4 9.4 0 1 0 0 18.8Z" fill="currentColor"/></svg>
+   </button>
+ </div>
+</header>
+<main>
+ <section class="gate" id="gate">
+  <div class="jacket"><img src="book.svg" alt="Closed black linen photo album with an orange bookmark"></div>
+  <div class="unlock">
+    <form id="entry" autocomplete="off">
+     <h1>Family Album</h1>
+     <p>Enter the password to see the photos and films.</p>
+     <label class="visually-hidden" for="secret">Album password</label>
+     <div class="input"><svg class="ico" aria-hidden="true"><use href="#padlock"/></svg>
+      <input id="secret" required type="password" aria-describedby="message" placeholder="Password" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" maxlength="96">
+      <button type="button" id="reveal" aria-label="Show password"><svg class="ico" aria-hidden="true"><use href="#eye"/></svg></button>
+     </div>
+     <button type="submit" id="enter" class="action" disabled>Unlock album</button>
+     <p id="message" role="status"></p>
+     <noscript>Enable JavaScript to unlock this album.</noscript>
+    </form>
+  </div>
+ </section>
+ <section id="shelf" hidden>
+  <div class="bar">
+   <h1 tabindex="-1" id="shelf-title">Family Album</h1>
+   <p id="summary"></p>
+  </div>
+  <div id="cards"></div>
+ </section>
+ <section id="shoot" hidden>
+  <button type="button" id="up">All albums</button>
+  <div class="bar">
+   <div><h1 id="shoot-title" tabindex="-1"></h1><p id="shoot-info"></p></div>
+   <div class="density" role="group" aria-label="Image size">
+    <button type="button" aria-label="Large images" id="wide" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg></button>
+    <button type="button" aria-label="Small images" id="small" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 2h5v5H2zM9.5 2h5v5h-5zM17 2h5v5h-5zM2 9.5h5v5H2zM9.5 9.5h5v5h-5zM17 9.5h5v5h-5zM2 17h5v5H2zM9.5 17h5v5h-5zM17 17h5v5h-5z"/></svg></button>
+   </div>
+  </div>
+  <div id="grid"></div>
+  <div class="end"><button type="button" id="back">All albums</button><button type="button" id="start">Back to top</button></div>
+ </section>
+</main>
+<dialog id="viewer" aria-labelledby="title">
+ <header><strong id="title"></strong><span id="pos" aria-live="polite"></span><button type="button" id="close-view" aria-label="Close viewer"><svg class="ico"><use href="#close"/></svg></button></header>
+ <div class="stage" id="stage"><div id="content"></div>
+  <div class="waiting"><span id="status" role="status"></span><button id="retry" hidden>Try again</button></div>
+ </div>
+ <div class="controls" id="controls">
+  <button type="button" id="prev" aria-label="Previous photo"><svg class="ico" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <button type="button" id="overview" aria-label="Return to all photos"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg></button>
+  <button type="button" id="next" aria-label="Next photo"><svg class="ico" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+ </div>
+</dialog>
+</body>
+</html>
