@@ -25,21 +25,20 @@ h1{font-size:clamp(2.45rem,4.1vw,4.6rem);letter-spacing:-.064em;line-height:1.07
 .return:hover,.lock:hover,#up:hover,.end button:hover{text-decoration:underline;text-underline-offset:5px}
 .bar{display:flex;align-items:flex-end;gap:16px;justify-content:space-between;margin:clamp(12px,1.6vw,30px) 0 clamp(26px,2.8vw,45px)}
 #summary{margin:0 0 3px}
-#cards{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:clamp(25px,2.6vw,46px);padding-bottom:var(--frame)}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(25px,2.6vw,46px);padding-bottom:var(--frame)}
 .entry{display:flex;flex-direction:column;width:100%;min-width:0;text-align:left;gap:15px}
 .entry .photo{width:100%;overflow:hidden;border-radius:5px;position:relative;background:var(--shade);flex:1;min-height:1px}
-.entry img{height:100%;width:100%;object-fit:cover;transition:transform .45s;position:absolute;inset:0}
+.entry img{height:100%;width:100%;object-fit:contain;transition:opacity .24s;position:absolute;inset:0}
 .entry .caption{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%}
 .entry .labels{min-width:0}
 .entry .title{font-size:clamp(1.6rem,2.15vw,2.65rem);letter-spacing:-.05em;line-height:1.12;font-weight:700;display:block}
 .entry .sub{display:block;margin:6px 0 0}
 .entry .photo.film{aspect-ratio:16/9;flex:none}
-.entry .photo.film img{object-fit:contain}
-.entry.photo-album{grid-row:span 2}
+main:not(.compact) #cards .photo-album .photo{aspect-ratio:2/3;flex:none}
 .entry .round{display:grid;place-items:center;flex:none;height:48px;width:48px;background:var(--ink);color:var(--paper);border-radius:50%}
 .entry .round .ico{width:22px}
 .entry:hover .round{background:var(--mark);color:#141414}
-@media(hover:hover){.entry:hover .photo:not(.film) img{transform:scale(1.02)}}
+@media(hover:hover){.entry:hover .photo:not(.film) img{opacity:.91}}
 #up{display:flex;align-items:center;gap:10px;color:var(--muted)}
 #up:before{content:'';width:7px;height:7px;border-left:1.6px solid;border-bottom:1.6px solid;transform:rotate(45deg);margin-left:3px}
 #shoot .bar{margin-top:6px}
@@ -98,9 +97,6 @@ body:has(#viewer[open]){overflow:hidden}
  .return{font-size:.94rem}
  #summary{font-size:.94rem}
  #cards{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:26px;column-gap:14px}
- .entry.photo-album{grid-row:span 1;grid-column:span 2}
- .entry .photo:not(.film){aspect-ratio:1.12;flex:none}
- .entry .photo:not(.film) img{object-position:50% 60%}
  .entry{gap:10px}
  .entry .title{font-size:1.24rem}
  .entry .sub{font-size:.87rem;line-height:1.45}

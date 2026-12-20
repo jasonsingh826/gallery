@@ -2,7 +2,7 @@
 // A static host serves encrypted files. Web Crypto opens them only in this tab.
 (() => {
  const utf8=new TextEncoder();
- const revision='bcf39bbf5abb';
+ const revision='3d3c70b2e270';
  async function derive(password,salt) {
    const base=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveKey']);
    return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},base,
