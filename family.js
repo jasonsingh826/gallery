@@ -14,7 +14,7 @@
  const visible=(id,on)=>$(id).hidden=!on;
  const pressed=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
  const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}};
- const page=document.documentElement,dialog=$('viewer');
+ const page=document.documentElement,dialog=$('viewer'),gate=$('gate');
  function theme(dark){
    page.dataset.theme=dark?'dark':'light';
    pressed('theme',dark);
@@ -31,6 +31,26 @@
    $('reveal').querySelector('use').setAttribute('href',yes?'#hide':'#eye');
  }
  $('reveal').onclick=()=>reveal($('secret').type==='password');
+ function promptGallery(){
+   if(!gate.open)gate.showModal();
+   $('secret').focus({preventScroll:true});
+ }
+ function dismiss(){
+   lock(false);
+   // Return to the originating tab, including its hash, or use About for direct visits.
+   const home=new URL('../',location.href);
+   if(document.referrer && new URL(document.referrer).origin===home.origin &&
+      new URL(document.referrer).pathname===home.pathname && history.length>1){
+     history.back();
+   }else location.replace(home.href);
+ }
+ $('dismiss').onclick=dismiss;
+ gate.addEventListener('cancel',ev=>{ev.preventDefault();dismiss()});
+ gate.addEventListener('click',ev=>{
+   if(ev.target!==gate)return;
+   const box=gate.getBoundingClientRect();
+   if(ev.clientX<box.left||ev.clientX>box.right||ev.clientY<box.top||ev.clientY>box.bottom)dismiss();
+ });
  $('enter').disabled=false;
  $('entry').addEventListener('submit',async ev=>{
    ev.preventDefault();
@@ -47,7 +67,7 @@
      $('secret').value='';reveal(false);
      await buildShelf(epoch);
      if(epoch!==session)return;
-     visible('gate',false);visible('lock',true);
+     gate.close();visible('lock',true);
      document.body.classList.add('unlocked');
      toShelf(false);
    }catch(err){
@@ -59,12 +79,12 @@
        say('Incorrect password. Please try again.',true);
        $('secret').focus();$('secret').select();
      }else if(err.message==='Unsupported')say('Open this link in Safari or Chrome over HTTPS.',true);
-     else say('The album couldn’t load. Check your connection and try again.',true);
+     else say('The gallery couldn’t load. Check your connection and try again.',true);
    }finally{
-     if(epoch===session){$('enter').textContent='Unlock album';$('enter').disabled=false}
+     if(epoch===session){$('enter').textContent='Unlock';$('enter').disabled=false}
    }
  });
- function lock(){
+ function lock(prompt=true){
    ++session;++gridSerial;++request;
    stopViewer();
    if(dialog.open)dialog.close();
@@ -73,18 +93,20 @@
    ['summary','title','pos','shoot-info','shoot-title','status','secret'].forEach(id=>$(id).textContent='');
    document.body.classList.remove('unlocked');
    $('entry').reset();$('secret').value='';reveal(false);
-   $('enter').disabled=false;$('enter').textContent='Unlock album';say('');
-   visible('shelf',false);visible('shoot',false);visible('lock',false);visible('gate',true);
+   $('enter').disabled=false;$('enter').textContent='Unlock';say('');
+   visible('shelf',false);visible('shoot',false);visible('lock',false);
+   if(prompt)promptGallery();
    window.scrollTo(0,0);
  }
- $('lock').onclick=lock;
+ $('lock').onclick=()=>lock();
  $('gallery').onclick=ev=>{
    ev.preventDefault();
-   if(!current){$('secret').focus();return}
+   if(!current){promptGallery();return}
    if(!document.getElementById('shelf').hidden||opened)toShelf();
  };
- window.addEventListener('pagehide',lock);
+ window.addEventListener('pagehide',()=>lock(false));
  window.addEventListener('pageshow',e=>{if(e.persisted)lock()});
+ promptGallery();
  const count=(n,singular,plural)=>n+' '+(n===1?singular:plural);
  function toShelf(focus=true){
    ++gridSerial;opened=null;

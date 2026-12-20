@@ -8,14 +8,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; media-src blob:; font-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="theme-color" content="#ffffff">
 <title>Jason Singh — Gallery</title>
-<meta property="og:title" content="Family Album">
+<meta property="og:title" content="Gallery">
 <meta property="og:description" content="A private collection of photographs and films.">
 <link rel="icon" type="image/svg+xml" href="jason.svg">
 <link rel="stylesheet" href="folio.css">
 <link rel="stylesheet" href="family.css">
-<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="paper.css?v=dialog1">
 <script src="storage.js?v=bcf39bbf5abb" defer></script>
-<script src="family.js" defer></script>
+<script src="family.js?v=dialog1" defer></script>
 <script src="gallery.js" defer></script>
 </head>
 <body>
@@ -50,26 +50,27 @@
       <button aria-label="List view" title="List view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12"/></svg></button>
     </div>
   </div>
- <section class="gate" id="gate">
-  
-  <div class="unlock">
-    <form id="entry" autocomplete="off">
-     <div class="family-label"><h2>Family Album</h2><p>Private · Photos and films</p></div>
-     <div class="password-group">
-     <label class="visually-hidden" for="secret">Album password</label>
-     <div class="input"><svg class="ico" aria-hidden="true"><use href="#padlock"/></svg>
-      <input id="secret" required type="password" aria-describedby="message" placeholder="Password" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" maxlength="96">
+ <dialog id="gate" aria-labelledby="gate-title">
+  <form id="entry" autocomplete="off">
+    <div class="dialog-header">
+      <h2 id="gate-title">Unlock gallery</h2>
+      <button type="button" id="dismiss" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <label class="visually-hidden" for="secret">Gallery password</label>
+    <div class="input">
+      <svg class="ico" aria-hidden="true"><use href="#padlock"/></svg>
+      <input id="secret" required autofocus type="password" aria-describedby="message" placeholder="Password" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" maxlength="96">
       <button type="button" id="reveal" aria-label="Show password"><svg class="ico" aria-hidden="true"><use href="#eye"/></svg></button>
-     </div>
-     <button type="submit" id="enter" class="action" aria-label="Unlock album" title="Unlock album" disabled>Unlock album</button>
-     <p id="message" role="status"></p>
-     <noscript>Enable JavaScript to unlock this album.</noscript></div>
-    </form>
-  </div>
- </section>
+    </div>
+    <p id="message" role="status"></p>
+    <button type="submit" id="enter" class="action" disabled>Unlock</button>
+  </form>
+</dialog>
+<noscript>Enable JavaScript to open the gallery.</noscript>
+
  <section id="shelf" hidden>
   <div class="bar visually-hidden">
-   <h2 tabindex="-1" id="shelf-title">Family Album</h2>
+   <h2 tabindex="-1" id="shelf-title">All albums</h2>
    <p id="summary"></p>
   </div>
   <div id="cards"></div>
