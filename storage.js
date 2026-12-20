@@ -2,9 +2,9 @@
 // A static host serves encrypted files. Web Crypto opens them only in this tab.
 (() => {
  const utf8=new TextEncoder();
- const normalize=s=>s.trim().toUpperCase().replace(/[\s-]/g,'');
+ const revision='bcf39bbf5abb';
  async function derive(password,salt) {
-   const base=await crypto.subtle.importKey('raw',utf8.encode(normalize(password)),'PBKDF2',false,['deriveKey']);
+   const base=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveKey']);
    return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},base,
      {name:'AES-GCM',length:256},false,['decrypt']);
  }
@@ -12,7 +12,7 @@
    return crypto.subtle.decrypt({name:'AES-GCM',iv:cipher.subarray(0,12),additionalData:utf8.encode(name)},key,cipher.subarray(12));
  }
  async function load(name,signal,progress) {
-   const response=await fetch(name,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   const response=await fetch(name+'?v='+revision,{signal,cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'});
    if(!response.ok)throw new Error('Unavailable');
    const size=Number(response.headers.get('content-length'));
    if(!progress||!size||!response.body)return new Uint8Array(await response.arrayBuffer());
