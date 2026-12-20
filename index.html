@@ -6,15 +6,17 @@
 <meta name="robots" content="noindex,nofollow,noimageindex,nosnippet,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; media-src blob:; font-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
-<meta name="theme-color" content="#fdfdfb">
-<title>Family Album — Gallery</title>
+<meta name="theme-color" content="#ffffff">
+<title>Jason Singh — Gallery</title>
 <meta property="og:title" content="Family Album">
 <meta property="og:description" content="A private collection of photographs and films.">
-<link rel="icon" href="aperture.svg">
+<link rel="icon" type="image/svg+xml" href="jason.svg">
 <link rel="stylesheet" href="folio.css">
 <link rel="stylesheet" href="family.css">
+<link rel="stylesheet" href="paper.css">
 <script src="storage.js?v=bcf39bbf5abb" defer></script>
 <script src="family.js" defer></script>
+<script src="gallery.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -23,12 +25,17 @@
  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q6.5 5 12 5t10 7q-4.5 7-10 7T2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
  <symbol id="hide" viewBox="0 0 24 24"><path d="M3 3l18 18m-1-5.8 2-3.2Q16 3 9.8 5.5m-4 2Q4 9 2 12q6 9 14 6M10 10q-2.5 4 4 4"/></symbol>
  <symbol id="play" viewBox="0 0 24 24"><path d="M6.5 4.3v15.4L20 12Z" stroke="none" fill="currentColor"/></symbol>
- <symbol id="stack" viewBox="0 0 24 24"><rect x="6" y="3" width="15" height="15" rx="2"/><path d="M2.5 7.5V19a2.5 2.5 0 0 0 2.5 2.5h11.5"/></symbol>
+ <symbol id="stack" viewBox="0 0 24 24"><path d="M4 12H20M13 5l7 7-7 7"/></symbol>
 </svg>
 <header class="top">
- <a class="sign" href="../" aria-label="Jason Singh, all projects"><img alt="" src="aperture.svg" width="34" height="34">Jason Singh</a>
- <nav aria-label="Main"><a href="../">Projects</a><a id="gallery" href="./" aria-current="page">Gallery</a></nav>
+ <a class="sign" href="../" aria-label="Jason Singh, home"><img src="jason.svg" width="50" height="50" alt="Jason Singh"></a>
+ <nav aria-label="Main">
+   <a href="../#about" id="about-link">About</a>
+   <a href="../#projects" id="projects-link">Projects</a>
+   <a href="./" id="gallery" aria-current="page">Gallery</a>
+ </nav>
  <div class="tools">
+   <span class="local">Singapore <time aria-label="Local time in Singapore"></time></span>
    <button class="lock" id="lock" aria-label="Lock" title="Lock gallery" hidden type="button"><svg class="ico" aria-hidden="true"><use href="#padlock"/></svg><span>Lock</span></button>
    <button id="theme" type="button" aria-label="Dark mode" aria-pressed="false" title="Switch appearance">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.35" stroke-width="1.65" fill="none" stroke="currentColor"/><path d="M12 2.6a9.4 9.4 0 1 0 0 18.8Z" fill="currentColor"/></svg>
@@ -36,26 +43,33 @@
  </div>
 </header>
 <main>
+ <div class="catalog-heading">
+    <h1>Gallery</h1>
+    <div class="modes" role="group" aria-label="Gallery layout" hidden>
+      <button aria-label="Cover view" title="Cover view" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15l4-4 2.5 2.5 2-2L18 14"/><circle cx="15.5" cy="8" r="1" fill="currentColor" stroke="none"/></svg></button>
+      <button aria-label="List view" title="List view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12"/></svg></button>
+    </div>
+  </div>
  <section class="gate" id="gate">
-  <div class="jacket"><img src="book.svg" alt="Closed black linen photo album with an orange bookmark"></div>
+  
   <div class="unlock">
     <form id="entry" autocomplete="off">
-     <h1>Family Album</h1>
-     <p>Enter the password to see the photos and films.</p>
+     <div class="family-label"><h2>Family Album</h2><p>Private · Photos and films</p></div>
+     <div class="password-group">
      <label class="visually-hidden" for="secret">Album password</label>
      <div class="input"><svg class="ico" aria-hidden="true"><use href="#padlock"/></svg>
       <input id="secret" required type="password" aria-describedby="message" placeholder="Password" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" maxlength="96">
       <button type="button" id="reveal" aria-label="Show password"><svg class="ico" aria-hidden="true"><use href="#eye"/></svg></button>
      </div>
-     <button type="submit" id="enter" class="action" disabled>Unlock album</button>
+     <button type="submit" id="enter" class="action" aria-label="Unlock album" title="Unlock album" disabled>Unlock album</button>
      <p id="message" role="status"></p>
-     <noscript>Enable JavaScript to unlock this album.</noscript>
+     <noscript>Enable JavaScript to unlock this album.</noscript></div>
     </form>
   </div>
  </section>
  <section id="shelf" hidden>
-  <div class="bar">
-   <h1 tabindex="-1" id="shelf-title">Family Album</h1>
+  <div class="bar visually-hidden">
+   <h2 tabindex="-1" id="shelf-title">Family Album</h2>
    <p id="summary"></p>
   </div>
   <div id="cards"></div>
